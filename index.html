@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Namma Dari: buses near Chikkahalli, Mysuru</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#16221d;--red:#a8221c;--on:#fff;--soft:#eef3ef;--warn:#fff1c2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--ink:#eef5f0;--red:#ff8a7d;--on:#2b0503;--soft:#1f2b25;--warn:#463a0c}}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.55 "Noto Sans Kannada",sans-serif}
+header{background:var(--red);color:var(--on);padding:14px 16px;display:flex;justify-content:space-between;gap:10px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.3rem;margin:28px 0 8px}
+main{max-width:640px;margin:auto;padding:0 16px 40px}
+select,button,textarea,a.btn{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+button,a.btn{background:var(--red);color:var(--on);border-color:var(--red);font-weight:700;display:block;text-align:center;text-decoration:none}
+header button{width:auto;background:var(--bg);color:var(--ink)}
+.box{background:var(--soft);padding:12px;border-radius:8px;margin:8px 0}
+.warn{background:var(--warn)}
+ol{list-style:none;margin:8px 0;padding:0 0 0 6px}
+ol li{border-left:6px solid var(--red);padding:4px 0 4px 16px}
+ol li.end{font-weight:700;background:var(--soft)}
+#map{height:320px;margin-top:10px}
+small{display:block}a{color:inherit}
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><button id="lang"></button></header>
+<main>
+<h2 data-t="go"></h2>
+<label>📍 <span data-t="from"></span><select id="from"></select></label>
+<label>🏁 <span data-t="to"></span><select id="to"></select></label>
+<button id="find" data-t="find"></button>
+<div id="result" aria-live="polite"></div>
+<div id="map"></div>
+
+<h2 data-t="near"></h2>
+<button id="loc" data-t="loc"></button>
+<div id="nearby" aria-live="polite"></div>
+
+<h2 data-t="rep"></h2>
+<textarea id="msg" rows="3"></textarea>
+<button id="send" data-t="send"></button>
+
+<h2 data-t="why"></h2>
+<div class="box">💰 <span data-t="w1"></span></div>
+<div class="box">🌱 <span data-t="w2"></span></div>
+<div class="box">🚦 <span data-t="w3"></span></div>
+
+<h2 data-t="src"></h2>
+<div class="box warn" data-t="note"></div>
+<small>Route 341A stops and hours: <a href="https://moovitapp.com/index/en/public_transit-line-341a-Mysuru-4082-895898-479730-0">Moovit</a> (not an official source; checked 29 Dec 2026).<br>
+Women’s free travel: <a href="https://transclew.com/news/karnataka-bus-fare-hike-bmtc-ksrtc/">Shakti scheme news report</a>.<br>
+Map and nearby places: © OpenStreetMap contributors. Road path: OSRM.</small>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// Route 341A, in order from T Narasipura to Mysuru City Bus Station: [English, Kannada]
+const S=[["T Narasipura","ಟಿ ನರಸೀಪುರ"],["Tirumakudalu Circle","ತಿರುಮಲಕೂಡಲು ವೃತ್ತ"],["Gargeswari","ಗಾರ್ಗೇಶ್ವರಿ"],["Yadadore Gate","ಯಾದದೊರೆ ಗೇಟ್"],["Induvalu","ಇಂದುವಾಳು"],["Kempainahundi","ಕೆಂಪಯ್ಯನಹುಂಡಿ"],["M C Hundi Gate","ಎಂ.ಸಿ ಹುಂಡಿ ಗೇಟ್"],["Keelanapura","ಕೀಲನಪುರ"],["Megalapura","ಮೇಘಲಾಪುರ"],["Gurukarpura","ಗುರುಕಾರಪುರ"],["Duddagere Gate","ದುಡ್ಡಗೆರೆ ಗೇಟ್"],["Varkodu Gate","ವರ್ಕೋಡು ಗೇಟ್"],["Varuna Cross","ವರುಣ ಕ್ರಾಸ್"],["T Narasipura Cross","ಟಿ ನರಸೀಪುರ ಕ್ರಾಸ್"],["Chikkahalli","ಚಿಕ್ಕಹಳ್ಳಿ"],["Nadanahalli","ನಾದನಹಳ್ಳಿ"],["Rajashekhar Hospital","ರಾಜಶೇಖರ ಆಸ್ಪತ್ರೆ"],["Alanahalli","ಆಲನಹಳ್ಳಿ"],["Alanahalli Circle","ಆಲನಹಳ್ಳಿ ವೃತ್ತ"],["Jockey Quarters","ಜಾಕಿ ಕ್ವಾರ್ಟರ್ಸ್"],["Police Bhavan","ಪೊಲೀಸ್ ಭವನ"],["Race Course","ರೇಸ್ ಕೋರ್ಸ್"],["Mysore Zoo","ಮೈಸೂರು ಮೃಗಾಲಯ"],["Hardinge Circle","ಹಾರ್ಡಿಂಜ್ ವೃತ್ತ"],["Mysuru City Bus Station","ಮೈಸೂರು ನಗರ ಬಸ್ ನಿಲ್ದಾಣ"]];
+const T={
+en:{title:"Namma Dari",go:"Where do you want to go?",from:"I am at",to:"I want to go to",find:"Show my bus",near:"Stops and stands near me",loc:"Use my location",rep:"Report a missing or poor service",send:"Share report on WhatsApp",why:"Why take the bus?",w1:"Sharing a bus usually costs less than hiring a vehicle.",w2:"One shared bus can mean less pollution per person.",w3:"Fewer private vehicles means less traffic.",src:"Sources and limits",note:"Pilot version. Confirm times at the bus stand before travelling. Other buses also serve this road and are not listed yet. Wheelchair access: not confirmed."},
+kn:{title:"ನಮ್ಮ ದಾರಿ",go:"ನೀವು ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",from:"ನಾನು ಇರುವ ಸ್ಥಳ",to:"ನಾನು ಹೋಗಬೇಕಾದ ಸ್ಥಳ",find:"ನನ್ನ ಬಸ್ ತೋರಿಸಿ",near:"ನನ್ನ ಹತ್ತಿರದ ನಿಲ್ದಾಣಗಳು",loc:"ನನ್ನ ಸ್ಥಳ ಬಳಸಿ",rep:"ಸಾರಿಗೆ ಸಮಸ್ಯೆ ತಿಳಿಸಿ",send:"ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ",why:"ಬಸ್‌ನಲ್ಲಿ ಏಕೆ ಪ್ರಯಾಣಿಸಬೇಕು?",w1:"ಬಾಡಿಗೆ ವಾಹನಕ್ಕಿಂತ ಬಸ್ ಪ್ರಯಾಣ ಸಾಮಾನ್ಯವಾಗಿ ಅಗ್ಗ.",w2:"ಬಸ್ ಹಂಚಿಕೊಂಡರೆ ಒಬ್ಬರಿಗೆ ಮಾಲಿನ್ಯ ಕಡಿಮೆ.",w3:"ಖಾಸಗಿ ವಾಹನ ಕಡಿಮೆಯಾದರೆ ಸಂಚಾರ ದಟ್ಟಣೆ ಕಡಿಮೆ.",src:"ಮಾಹಿತಿಯ ಮೂಲ ಮತ್ತು ಮಿತಿಗಳು",note:"ಪ್ರಾಯೋಗಿಕ ಆವೃತ್ತಿ. ಪ್ರಯಾಣಕ್ಕೆ ಮೊದಲು ನಿಲ್ದಾಣದಲ್ಲಿ ಸಮಯ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ. ಇತರ ಬಸ್‌ಗಳು ಇನ್ನೂ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ. ಗಾಲಿಕುರ್ಚಿ ಸೌಲಭ್ಯ: ಖಚಿತವಿಲ್ಲ."}};
+let L_="en",shown=false;
+const $=id=>document.getElementById(id),tr=(e,k)=>L_=="en"?e:k,nm=i=>S[i][L_=="en"?0:1];
+function paint(){
+ document.documentElement.lang=L_;
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T[L_][e.dataset.t]);
+ $("lang").textContent=tr("ಕನ್ನಡ","English");
+ for(const id of["from","to"]){const s=$(id),v=s.value||(id=="from"?14:24);s.innerHTML=S.map((x,i)=>`<option value="${i}">${nm(i)}</option>`).join("");s.value=v}
+ $("msg").placeholder=tr("Which place, and what is the problem?","ಯಾವ ಊರು? ಏನು ಸಮಸ್ಯೆ?");
+ $("nearby").textContent="";
+ if(shown)find();
+}
+$("lang").onclick=()=>{L_=tr("kn","en");paint()};
+
+const map=L.map("map").setView([12.3,76.7],11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw Error();return r.json()}
+const cache={};
+async function place(i){
+ if(!(i in cache)){
+  const q=i==24?"Mysuru City Bus Stand":S[i][0]+", Mysuru district";
+  const d=await getJSON("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q="+encodeURIComponent(q));
+  cache[i]=d[0]?[+d[0].lat,+d[0].lon]:null;
+ }
+ return cache[i];
+}
+let run=0;
+async function find(){
+ const a=+$("from").value,b=+$("to").value,me=++run;shown=true;layer.clearLayers();
+ if(a==b){$("result").textContent=tr("Choose two different stops.","ಬೇರೆ ಬೇರೆ ನಿಲ್ದಾಣ ಆರಿಸಿ.");return}
+ const step=a<b?1:-1,list=[];for(let i=a;;i+=step){list.push(i);if(i==b)break}
+ const full=Math.abs(a-b)==24, no=tr("Not confirmed","ಖಚಿತವಿಲ್ಲ");
+ $("result").innerHTML=`<div class="box">🚌 <b>${tr("Bus 341A","ಬಸ್ 341A")}</b> ${tr("towards","ಕಡೆಗೆ")} ${nm(step>0?24:0)}<br>
+ 🚏 ${tr("Board at","ಹತ್ತುವ ಸ್ಥಳ")}: <b>${nm(a)}</b><br>⬇️ ${tr("Get down at","ಇಳಿಯುವ ಸ್ಥಳ")}: <b>${nm(b)}</b><br>
+ ⏱️ ${tr("Bus time","ಪ್ರಯಾಣ ಸಮಯ")}: ${full?tr("about 52 minutes (Moovit)","ಸುಮಾರು 52 ನಿಮಿಷ (Moovit)"):no}<br>
+ ₹ ${tr("Fare: not confirmed. Karnataka women and girls travel free on ordinary buses (Shakti).","ದರ: ಖಚಿತವಿಲ್ಲ. ಕರ್ನಾಟಕದ ಮಹಿಳೆಯರಿಗೆ ಸಾಮಾನ್ಯ ಬಸ್‌ನಲ್ಲಿ ಉಚಿತ (ಶಕ್ತಿ).")}</div>
+ <div class="box warn">🕘 ${tr("341A runs about every 4½ to 5 hours, roughly 8:45 AM to 6:00 PM (unofficial). Check before you go.","341A ಸುಮಾರು 4½–5 ಗಂಟೆಗೊಮ್ಮೆ, ಬೆಳಿಗ್ಗೆ 8:45 ರಿಂದ ಸಂಜೆ 6 (ಅಧಿಕೃತವಲ್ಲ). ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.")}${step>0?"":"<br>"+tr("Stops in this direction may differ.","ಈ ದಿಕ್ಕಿನಲ್ಲಿ ನಿಲ್ದಾಣಗಳು ಬೇರೆ ಇರಬಹುದು.")}</div>
+ <div class="box" id="other">🛺 ${tr("Auto / shared jeep: time and fare not confirmed.","ಆಟೋ / ಜೀಪ್: ಸಮಯ, ದರ ಖಚಿತವಿಲ್ಲ.")}</div>
+ <ol>${list.map(i=>`<li class="${i==a||i==b?"end":""}">${nm(i)}</li>`).join("")}</ol>`;
+ try{
+  const p=await place(a);await new Promise(r=>setTimeout(r,1100));const q=await place(b);
+  if(me!=run)return;
+  if(!p||!q)throw Error();
+  L.marker(p).bindTooltip(nm(a)).addTo(layer);L.marker(q).bindTooltip(nm(b)).addTo(layer);
+  const d=await getJSON(`https://router.project-osrm.org/route/v1/driving/${p[1]},${p[0]};${q[1]},${q[0]}?overview=full&geometries=geojson`);
+  if(me!=run)return;
+  const line=L.geoJSON(d.routes[0].geometry).addTo(layer);map.fitBounds(line.getBounds());
+  const km=(d.routes[0].distance/1000).toFixed(1);
+  $("other").append(document.createElement("br"),tr(`Road distance about ${km} km (approximate map points). The line is a road path, not the confirmed bus route.`,`ರಸ್ತೆ ದೂರ ಸುಮಾರು ${km} ಕಿ.ಮೀ (ಅಂದಾಜು). ನಕ್ಷೆಯ ಗೆರೆ ಖಚಿತ ಬಸ್ ಮಾರ್ಗವಲ್ಲ.`));
+ }catch(e){if(me==run)$("other").append(document.createElement("br"),tr("Map route not available.","ನಕ್ಷೆ ಮಾರ್ಗ ಲಭ್ಯವಿಲ್ಲ."))}
+}
+$("find").onclick=find;
+
+$("loc").onclick=()=>{
+ const out=$("nearby"),fail=()=>out.textContent=tr("Could not load. Allow location and try again.","ಸಿಗಲಿಲ್ಲ. ಸ್ಥಳ ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+ out.textContent="⏳";
+ if(!navigator.geolocation)return fail();
+ navigator.geolocation.getCurrentPosition(async({coords:c})=>{
+  try{
+   const at=`(around:3000,${c.latitude},${c.longitude})`;
+   const q=`[out:json];(node[highway=bus_stop]${at};node[amenity=bus_station]${at};node[railway~"^(station|halt)$"]${at};node[amenity=taxi]${at};);out;`;
+   const d=await getJSON("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q));
+   layer.clearLayers();L.circleMarker([c.latitude,c.longitude]).addTo(layer);map.setView([c.latitude,c.longitude],14);
+   const list=d.elements.map(e=>({...e,m:map.distance([c.latitude,c.longitude],[e.lat,e.lon])})).sort((x,y)=>x.m-y.m).slice(0,10);
+   out.textContent=list.length?"":tr("Nothing is mapped within 3 km on OpenStreetMap. That does not mean there is no stop.","3 ಕಿ.ಮೀ ಒಳಗೆ ನಕ್ಷೆಯಲ್ಲಿ ಮಾಹಿತಿ ಇಲ್ಲ. ನಿಲ್ದಾಣವೇ ಇಲ್ಲ ಎಂದಲ್ಲ.");
+   for(const e of list){
+    const t=e.tags,icon=t.railway?"🚆":t.amenity=="taxi"?"🛺":"🚏";
+    const name=(L_=="kn"&&t["name:kn"])||t.name||tr("Name not mapped","ಹೆಸರು ಇಲ್ಲ");
+    const link=document.createElement("a");link.className="box";link.style.display="block";
+    link.href=`https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${c.latitude},${c.longitude};${e.lat},${e.lon}`;
+    link.textContent=`${icon} ${name}, ${Math.round(e.m)} m ${tr("(straight line)","(ನೇರ ದೂರ)")}`;
+    out.append(link);
+    L.marker([e.lat,e.lon]).addTo(layer);
+   }
+  }catch(e){fail()}
+ },fail,{timeout:15000});
+};
+$("send").onclick=()=>{const m=$("msg").value.trim();if(m)window.open("https://wa.me/?text="+encodeURIComponent("Transport problem report: "+m))};
+paint();
+</script>
+</body>
+</html>
